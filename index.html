@@ -1,0 +1,661 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Water Sort Puzzle — 30 Levels</title>
+  <style>
+    :root{
+      --bg1:#0f172a; --bg2:#0b1220; --accent:#60a5fa;
+      --glass: rgba(255,255,255,0.06);
+      --btn:#3b82f6;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      min-height:100vh;
+      font-family:Inter,system-ui,Arial,sans-serif;
+      background:linear-gradient(180deg,var(--bg1),#071029);
+      color:#e6eef8;
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      padding:18px;
+      gap:12px;
+    }
+
+    header{
+      width:100%;
+      max-width:1100px;
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:12px;
+    }
+
+    .controls{
+      display:flex;
+      gap:8px;
+      flex-wrap:wrap;
+    }
+
+    button{
+      background:var(--btn);
+      border:none;
+      color:white;
+      padding:8px 12px;
+      border-radius:10px;
+      cursor:pointer;
+      font-weight:600;
+      box-shadow:0 6px 18px rgba(2,6,23,0.5);
+    }
+    button.secondary{
+      background:transparent;
+      border:1px solid rgba(255,255,255,0.06);
+      color:#cfe6ff;
+    }
+    .info{
+      text-align:right;
+      font-size:14px;
+      color:#cfe6ff;
+    }
+    .level-title{
+      margin-top:4px;
+      font-weight:600;
+      font-size:18px;
+    }
+
+    main{
+      width:100%;
+      max-width:1100px;
+      display:flex;
+      gap:20px;
+      align-items:flex-start;
+    }
+
+    .board {
+      flex:1;
+      background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border-radius:14px;
+      padding:18px;
+      box-shadow: 0 10px 30px rgba(2,6,23,0.6);
+      min-height:420px;
+    }
+
+    .game {
+      display:flex;
+      gap:18px;
+      flex-wrap:wrap;
+      justify-content:center;
+      perspective:1200px;
+      padding:8px;
+    }
+
+    .tube {
+      width:86px;
+      height:240px;
+      border-radius:44px;
+      display:flex;
+      flex-direction:column-reverse;
+      overflow:hidden;
+      position:relative;
+      border:2px solid rgba(96,165,250,0.18);
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      transform-style:preserve-3d;
+      transform: rotateX(8deg) rotateY(8deg);
+      box-shadow: inset 0 20px 40px rgba(0,0,0,0.6), 0 12px 30px rgba(0,0,0,0.5);
+      cursor:pointer;
+      transition: transform .18s, border-color .18s, box-shadow .18s;
+    }
+    .tube:hover{ transform: rotateX(0deg) rotateY(0deg) scale(1.05) }
+    .tube.selected{ border-color:#fbbf24; box-shadow: 0 14px 28px rgba(0,0,0,0.55); transform: scale(1.07) }
+
+    .liquid {
+      width:100%;
+      transition:height .28s;
+      box-shadow: inset 0 -6px 12px rgba(0,0,0,0.25);
+    }
+
+    /* Color classes (c1..c10) - use gradients for depth */
+    .c1{ background: linear-gradient(to top,#f87171,#ef4444) }
+    .c2{ background: linear-gradient(to top,#60a5fa,#3b82f6) }
+    .c3{ background: linear-gradient(to top,#34d399,#059669) }
+    .c4{ background: linear-gradient(to top,#fbbf24,#f59e0b) }
+    .c5{ background: linear-gradient(to top,#a78bfa,#7c3aed) }
+    .c6{ background: linear-gradient(to top,#fb7185,#be123c) }
+    .c7{ background: linear-gradient(to top,#4ade80,#16a34a) }
+    .c8{ background: linear-gradient(to top,#60a5fa,#1e3a8a) }
+    .c9{ background: linear-gradient(to top,#f97316,#c2410c) }
+    .c10{ background: linear-gradient(to top,#f472b6,#be185d) }
+
+    /* lock overlay */
+    .lock {
+      position:absolute;
+      inset:0;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      background:linear-gradient(180deg, rgba(0,0,0,0.55), rgba(2,6,23,0.55));
+      color:#fff;
+      font-weight:700;
+      font-size:14px;
+      z-index:5;
+      backdrop-filter: blur(2px);
+    }
+
+    aside {
+      width:320px;
+      min-width:260px;
+      padding:14px;
+      border-radius:12px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      box-shadow: 0 10px 40px rgba(2,6,23,0.6);
+      display:flex;
+      flex-direction:column;
+      gap:12px;
+      align-items:stretch;
+    }
+
+    .panel-row{ display:flex; justify-content:space-between; align-items:center; gap:8px; }
+    .small{font-size:13px; color:#cfe6ff;}
+    .center { text-align:center; }
+    .muted{ color:#9fb8df; font-size:13px; }
+
+    footer { color:#9fb8df; font-size:13px; margin-top:8px; }
+
+    /* responsive */
+    @media (max-width:880px){
+      main{ flex-direction:column; }
+      aside{ width:100% }
+      .game{ gap:12px }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <div class="controls">
+        <button id="startBtn">Start</button>
+        <button id="restartBtn" class="secondary">Restart</button>
+        <button id="exitBtn" class="secondary">Exit</button>
+        <button id="prevBtn" class="secondary">Prev</button>
+        <button id="nextBtn" class="secondary">Next</button>
+      </div>
+    </div>
+
+    <div class="info">
+      <div id="levelLabel" class="level-title">Level 1</div>
+      <div id="statusLine">Moves: 0 | Time: 0s</div>
+    </div>
+  </header>
+
+  <main>
+    <section class="board">
+      <div id="game" class="game" aria-label="Game board"></div>
+    </section>
+
+    <aside>
+      <div class="panel-row">
+        <div>
+          <div class="small">Level</div>
+          <div id="levelDesc" class="muted">—</div>
+        </div>
+        <div class="center">
+          <div class="small">Moves</div>
+          <div id="movesBox" style="font-weight:700">0</div>
+        </div>
+        <div class="center">
+          <div class="small">Time</div>
+          <div id="timeBox" style="font-weight:700">0s</div>
+        </div>
+      </div>
+
+      <div>
+        <div class="small">Legend</div>
+        <div style="display:flex; gap:8px; margin-top:8px; flex-wrap:wrap;">
+          <div style="width:46px; height:32px; border-radius:8px; background:linear-gradient(to top,#f87171,#ef4444)"></div>
+          <div style="width:46px; height:32px; border-radius:8px; background:linear-gradient(to top,#60a5fa,#3b82f6)"></div>
+          <div style="width:46px; height:32px; border-radius:8px; background:linear-gradient(to top,#34d399,#059669)"></div>
+          <div style="width:46px; height:32px; border-radius:8px; background:linear-gradient(to top,#fbbf24,#f59e0b)"></div>
+        </div>
+      </div>
+
+      <div>
+        <div class="small">Notes</div>
+        <div class="muted" id="notes">Locked tubes become available when you create an empty tube elsewhere.</div>
+      </div>
+
+      <footer>
+        Built-in 30-level generator • Pour only onto same color or empty • One pour = one move
+      </footer>
+    </aside>
+  </main>
+
+<script>
+/* ---------------------------
+  30-level generator & game
+   - generateLevels() produces array of level objects
+   - integrate with UI below
+   --------------------------- */
+
+function generateLevels(){
+  const LEVELS = 30;
+  const tubeCapacity = 4;
+  const levels = [];
+
+  // simple RNG shuffle
+  function shuffle(arr){
+    for(let i=arr.length-1;i>0;i--){
+      const j = Math.floor(Math.random()*(i+1));
+      [arr[i],arr[j]] = [arr[j],arr[i]];
+    }
+  }
+
+  function generatePartialStack(maxColor){
+    const depth = 1 + Math.floor(Math.random()*3); // 1..3
+    const arr = [];
+    for(let i=0;i<depth;i++){
+      const c = 1 + Math.floor(Math.random()*maxColor);
+      arr.push(`c${c}`);
+    }
+    return arr; // bottom -> top
+  }
+
+  // create tubes such that each color appears tubeCapacity times (standard solvable invariant)
+  function createTubes(numTubes, numColors, prefilledSpec = {}){
+    const totalSlots = numTubes * tubeCapacity;
+    const requiredColorUnits = numColors * tubeCapacity;
+    if(requiredColorUnits > totalSlots){
+      throw new Error("Not enough tubes for colors");
+    }
+
+    const units = [];
+    for(let c=1;c<=numColors;c++){
+      for(let k=0;k<tubeCapacity;k++) units.push(`c${c}`);
+    }
+
+    // fill with nulls for empty slots
+    const emptyCount = totalSlots - units.length;
+    for(let e=0;e<emptyCount;e++) units.push(null);
+
+    shuffle(units);
+
+    const tubes = Array.from({length:numTubes},(_,i)=> {
+      if(prefilledSpec.hasOwnProperty(i)){
+        // copy
+        return prefilledSpec[i].slice();
+      }
+      return [];
+    });
+
+    // Place color units into tubes with available space
+    const remaining = units.filter(u=>u!==null);
+    shuffle(remaining);
+
+    for(const color of remaining){
+      const available = tubes.map((t,idx)=>({len:t.length,idx})).filter(x=>x.len < tubeCapacity).map(x=>x.idx);
+      // prefer tubes that do not already have same top color to avoid trivial full same-color tubes at start
+      let preferred = available.filter(i=>{
+        const t = tubes[i];
+        if(t.length===0) return true;
+        return t[t.length-1] !== color;
+      });
+      const choices = preferred.length ? preferred : available;
+      const pick = choices[Math.floor(Math.random()*choices.length)];
+      tubes[pick].push(color);
+    }
+
+    // Break any fully solved tubes at start
+    function breakSolvedStarts(){
+      const fullSolved = tubes.map((t,i)=>({t,i})).filter(o=>o.t.length===tubeCapacity).filter(o=>o.t.every(x=>x===o.t[0]));
+      if(fullSolved.length===0) return;
+      for(const fs of fullSolved){
+        // find a donor tube with 0<length < capacity
+        const donorIdx = tubes.findIndex((t,idx)=>idx!==fs.i && t.length>0 && t.length < tubeCapacity);
+        if(donorIdx>=0){
+          const donorTop = tubes[donorIdx].pop();
+          const fsTop = tubes[fs.i].pop();
+          tubes[fs.i].push(donorTop);
+          tubes[donorIdx].push(fsTop);
+        } else {
+          // swap between two full solved tubes
+          const other = fullSolved.find(o=>o.i !== fs.i);
+          if(other){
+            const aTop = tubes[fs.i].pop();
+            const bTop = tubes[other.i].pop();
+            tubes[fs.i].push(bTop);
+            tubes[other.i].push(aTop);
+          }
+        }
+      }
+    }
+    breakSolvedStarts();
+
+    return tubes;
+  }
+
+  for(let lvl=1; lvl<=LEVELS; lvl++){
+    let numTubes, numColors, movesLimit = null, timeLimit = null, locked = [], prefilled = {};
+
+    if(lvl <= 3){
+      numTubes = 4; numColors = 2;
+    } else if(lvl <= 7){
+      numTubes = 5; numColors = 3;
+    } else if(lvl <= 12){
+      numTubes = 6; numColors = 4;
+    } else if(lvl <= 18){
+      numTubes = 7; numColors = 5;
+      if(lvl >= 15) movesLimit = 20 + Math.max(0, 18 - lvl); // e.g., 20 -> 17
+      if(lvl % 2 === 0) prefilled[0] = generatePartialStack(numColors);
+    } else if(lvl <= 24){
+      numTubes = 8; numColors = 6;
+      if(lvl % 3 === 0) timeLimit = Math.max(30,60 - (lvl-18)); // some timed levels
+      if(lvl % 4 === 0) movesLimit = 18;
+    } else {
+      numTubes = 9;
+      numColors = 6 + Math.floor((lvl-25)/2); // slowly grows
+      if(lvl >= 27) {
+        // lock a tube index (deterministic-ish)
+        locked.push( (lvl * 3) % numTubes );
+      }
+      movesLimit = Math.max(12, 16 - Math.floor((lvl-25)/2));
+      if(lvl % 2 === 1) timeLimit = Math.max(30,75 - (lvl - 25)*3);
+      if(lvl % 2 === 0) prefilled[1] = generatePartialStack(numColors);
+    }
+
+    // sanitize prefilled to not reference too-large colors
+    const sanitizedPrefilled = {};
+    Object.keys(prefilled).forEach(idx=>{
+      sanitizedPrefilled[idx] = prefilled[idx].map(x=>{
+        if(typeof x === "string") return x;
+        const n = Number(x);
+        return `c${Math.max(1, Math.min(numColors, n))}`;
+      });
+    });
+
+    let tubes;
+    try {
+      tubes = createTubes(numTubes, numColors, sanitizedPrefilled);
+    } catch(err) {
+      // fallback: reduce colors until fit
+      let safeColors = Math.max(2, numColors-1);
+      tubes = createTubes(numTubes, safeColors, sanitizedPrefilled);
+      numColors = safeColors;
+    }
+
+    levels.push({
+      level: lvl,
+      tubeCapacity,
+      tubes,           // bottom -> top arrays
+      numColors,
+      numTubes,
+      movesLimit,
+      timeLimit,
+      locked,
+      description: `Level ${lvl}: ${numTubes} tubes, ${numColors} colors${movesLimit?(' | moves ≤ '+movesLimit):''}${timeLimit?(' | time: '+timeLimit+'s'):''}${locked.length?(' | locked: '+locked.join(',')):''}`
+    });
+  }
+
+  return levels;
+}
+
+/* ---------------------------
+   Game logic & UI
+   --------------------------- */
+
+const LEVELS = generateLevels();
+let currentLevelIndex = 0;
+let state = { tubes: [], tubeCapacity:4, moves:0, maxMoves:null, time:0, timerId:null, countingDown:false, locked:[] };
+const $game = document.getElementById('game');
+const $startBtn = document.getElementById('startBtn');
+const $restartBtn = document.getElementById('restartBtn');
+const $exitBtn = document.getElementById('exitBtn');
+const $prevBtn = document.getElementById('prevBtn');
+const $nextBtn = document.getElementById('nextBtn');
+const $statusLine = document.getElementById('statusLine');
+const $levelLabel = document.getElementById('levelLabel');
+const $levelDesc = document.getElementById('levelDesc');
+const $movesBox = document.getElementById('movesBox');
+const $timeBox = document.getElementById('timeBox');
+const $notes = document.getElementById('notes');
+
+function renderLevelPreview(index){
+  const lv = LEVELS[index];
+  $levelLabel.textContent = `Level ${lv.level}`;
+  $levelDesc.textContent = lv.description;
+  $notes.textContent = "Locked tubes become available when you create an empty tube elsewhere.";
+}
+
+function startLevel(index = currentLevelIndex){
+  const lv = LEVELS[index];
+  currentLevelIndex = index;
+
+  // copy tubes (deep)
+  state.tubes = lv.tubes.map(t => t.slice());
+  state.tubeCapacity = lv.tubeCapacity;
+  state.moves = 0;
+  state.maxMoves = lv.movesLimit || null;
+  state.time = lv.timeLimit ? lv.timeLimit : 0;
+  state.countingDown = !!lv.timeLimit;
+  state.locked = lv.locked.slice();
+  clearInterval(state.timerId);
+  if(state.countingDown){
+    // countdown timer
+    state.timerId = setInterval(()=>{
+      state.time--;
+      if(state.time <= 0){
+        clearInterval(state.timerId);
+        updateUI();
+        setTimeout(()=> alert("⏱ Time's up — Game Over!"), 80);
+        // lock further actions
+        state.maxMoves = 0;
+      } else {
+        updateUI();
+      }
+    },1000);
+  } else {
+    // count-up: keep time in separate counter
+    state.time = 0;
+    state.timerId = setInterval(()=>{
+      state.time++;
+      updateUI();
+    },1000);
+  }
+
+  renderBoard();
+  updateUI();
+  renderLevelPreview(index);
+}
+
+function restartLevel(){
+  startLevel(currentLevelIndex);
+}
+
+function exitGame(){
+  clearInterval(state.timerId);
+  $game.innerHTML = '<div style="width:100%;display:flex;align-items:center;justify-content:center;height:360px;color:#cfe6ff;font-weight:700">👋 Game Exited — press Start to play</div>';
+  $movesBox.textContent = '—';
+  $timeBox.textContent = '—';
+  $statusLine.textContent = 'Exited';
+}
+
+function updateUI(){
+  $movesBox.textContent = state.moves + (state.maxMoves ? ` / ${state.maxMoves}` : '');
+  $timeBox.textContent = state.countingDown ? `${state.time}s` : `${state.time}s`;
+  $statusLine.textContent = `Moves: ${state.moves}${state.maxMoves?('/' + state.maxMoves):''} | Time: ${state.time}s`;
+}
+
+function renderBoard(){
+  $game.innerHTML = '';
+  const tubes = state.tubes;
+  tubes.forEach((tubeArr, idx) => {
+    const tubeEl = document.createElement('div');
+    tubeEl.className = 'tube';
+    tubeEl.dataset.idx = idx;
+    tubeEl.onclick = () => handleTubeClick(idx);
+
+    // render liquids bottom->top (we need to render as stacking from bottom)
+    // container is column-reverse, so append bottom first
+    for(let i=0;i<tubeArr.length;i++){
+      const color = tubeArr[i];
+      const li = document.createElement('div');
+      li.className = 'liquid ' + color;
+      li.style.height = (100 / state.tubeCapacity) + '%';
+      tubeEl.appendChild(li);
+    }
+
+    // fill empty space visually: nothing required, tube background visible
+
+    // locked overlay?
+    if(state.locked.includes(idx)){
+      const lock = document.createElement('div');
+      lock.className = 'lock';
+      lock.textContent = '🔒';
+      tubeEl.appendChild(lock);
+    }
+
+    $game.appendChild(tubeEl);
+  });
+}
+
+/* Game rules:
+ - select a source tube (not locked, must have >=1)
+ - select a target tube (not locked)
+ - allowed if target empty OR top color matches
+ - amount moved = contiguous same-color units from top of source up to available space in target
+ - one pour counts as 1 move
+ - locked tubes cannot be selected as source OR target.
+ - locked tubes unlock when there exists an empty tube whose index !== lockedIndex (simple rule)
+*/
+
+let selected = null;
+
+function handleTubeClick(idx){
+  // if moves exhausted or time up, do nothing
+  if(state.maxMoves !== null && state.moves >= state.maxMoves) return;
+  if(state.countingDown && state.time <= 0) return;
+
+  // prevent clicking locked tubes
+  if(state.locked.includes(idx)) return;
+
+  const tube = state.tubes[idx];
+  if(selected === null){
+    if(tube.length === 0) return; // can't select empty source
+    selected = idx;
+    highlightSelected();
+  } else {
+    if(selected === idx){
+      selected = null;
+      highlightSelected();
+      return;
+    }
+    // attempt move from selected -> idx
+    attemptMove(selected, idx);
+    selected = null;
+    highlightSelected();
+    // After a move (or attempted one), check unlocking condition
+    checkLockedUnlock();
+  }
+}
+
+function highlightSelected(){
+  const elems = document.querySelectorAll('.tube');
+  elems.forEach(el=>{
+    el.classList.remove('selected');
+    if(selected !== null && Number(el.dataset.idx) === selected) el.classList.add('selected');
+  });
+}
+
+function attemptMove(fromIdx, toIdx){
+  if(state.locked.includes(fromIdx) || state.locked.includes(toIdx)) return;
+  const from = state.tubes[fromIdx];
+  const to = state.tubes[toIdx];
+  if(from.length === 0) return;
+
+  const movingColor = from[from.length - 1];
+  // count contiguous same-color units at top of source
+  let movable = 1;
+  for(let i = from.length - 2; i >= 0; i--){
+    if(from[i] === movingColor) movable++;
+    else break;
+  }
+
+  // available space in target
+  const free = state.tubeCapacity - to.length;
+  if(free === 0) return;
+
+  // Check allowed: target empty or top color same
+  if(to.length > 0 && to[to.length - 1] !== movingColor) return;
+
+  const toMove = Math.min(movable, free);
+
+  // perform move
+  for(let i=0;i<toMove;i++){
+    to.push(from.pop());
+  }
+
+  // increment moves
+  state.moves++;
+  updateUI();
+  renderBoard();
+
+  // check for move limit
+  if(state.maxMoves !== null && state.moves >= state.maxMoves){
+    clearInterval(state.timerId);
+    setTimeout(()=>alert("❌ Game Over — move limit reached"), 60);
+    // freeze further moves by setting maxMoves==moves
+    return;
+  }
+
+  // check win
+  if(checkWin()){
+    clearInterval(state.timerId);
+    setTimeout(()=>alert(`🎉 You Win! Level ${LEVELS[currentLevelIndex].level} — Moves: ${state.moves} | Time: ${state.time}s`), 80);
+  }
+}
+
+function checkWin(){
+  const tubes = state.tubes;
+  const cap = state.tubeCapacity;
+  for(const t of tubes){
+    if(t.length === 0) continue;
+    if(t.length !== cap) return false;
+    const c = t[0];
+    if(!t.every(x => x === c)) return false;
+  }
+  return true;
+}
+
+function checkLockedUnlock(){
+  // Unlock rule: if there exists at least one empty tube index that is not the locked one,
+  // then unlock all locked tubes.
+  const emptyExists = state.tubes.some((t, i)=> t.length === 0 && !state.locked.includes(i));
+  if(emptyExists && state.locked.length>0){
+    state.locked = [];
+    renderBoard();
+  }
+}
+
+/* Navigation handlers */
+$startBtn.addEventListener('click', ()=> startLevel(currentLevelIndex));
+$restartBtn.addEventListener('click', ()=> restartLevel());
+$exitBtn.addEventListener('click', ()=> exitGame());
+$prevBtn.addEventListener('click', ()=>{
+  if(currentLevelIndex > 0) currentLevelIndex--;
+  startLevel(currentLevelIndex);
+});
+$nextBtn.addEventListener('click', ()=>{
+  if(currentLevelIndex < LEVELS.length - 1) currentLevelIndex++;
+  startLevel(currentLevelIndex);
+});
+
+/* initial preview */
+renderLevelPreview(0);
+exitGame(); // show exited state until user clicks Start
+
+/* Optional: expose LEVELS for debugging in console */
+window.__WSP_LEVELS__ = LEVELS;
+
+</script>
+</body>
+</html>
